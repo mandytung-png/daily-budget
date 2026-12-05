@@ -53,7 +53,7 @@
 <body>
 <div class="app-container">
   <div class="header">
-    <div class="title-badge"><span class="bear-bounce">🧸</span><h1>日常小帳本</h1></div>
+    <div class="title-badge"><span class="bear-bounce">🪎</span><h1>日常小帳本</h1></div>
     <div class="owner-toggle">
       <button type="button" class="owner-btn active" id="ownerPersonal" onclick="selectOwner('個人')">🙋‍♀️ 個人花費</button>
       <button type="button" class="owner-btn" id="ownerShared" onclick="selectOwner('共同')">💑 共同食材費</button>
@@ -180,7 +180,7 @@
     else { document.getElementById('amount').value = ''; hintEl.innerText = '預設：' + acc; }
   }
 
-  function submitData() {
+    function submitData() {
     const amount = document.getElementById('amount').value;
     if (!amount || Number(amount) <= 0) { alert('請輸入大於 0 的金額喔！💰'); return; }
     const btn = document.getElementById('submitBtn');
@@ -189,10 +189,20 @@
 
     fetch(USER_CFG.url, {
       method: 'POST',
-      body: JSON.stringify({ owner: currentOwner, date: document.getElementById('date').value, category: currentCategory, amount: amount, account: currentAccount, note: document.getElementById('note').value })
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        owner: currentOwner,
+        date: document.getElementById('date').value,
+        category: currentCategory,
+        amount: amount,
+        account: currentAccount,
+        note: document.getElementById('note').value
+      })
     })
-    .then(r => r.json())
-    .then(res => {
+    .then(r => r.text())
+    .then(txt => {
+      const res = JSON.parse(txt);
       btn.disabled = false; btn.innerText = '✨ 完成 ✨';
       if (!res.success) throw new Error(res.error || '寫入失敗');
       document.getElementById('amount').value = ''; document.getElementById('note').value = '';
@@ -203,11 +213,6 @@
     })
     .catch(err => {
       btn.disabled = false; btn.innerText = '✨ 完成 ✨';
-      alert('寫入失敗：' + err.message);
+      alert('寫入失敗：' + err.message + '\n請確認網址為 https://google.com');
     });
   }
-
-  function closeToast() { document.getElementById('toastModal').style.display = 'none'; }
-</script>
-</body>
-</html>
