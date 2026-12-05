@@ -49,3 +49,166 @@
     .budget-pill { background: #EDF3F9; border: 2px dashed #7393B3; border-radius: 16px; padding: 10px 12px; font-size: 13px; font-weight: 800; color: #436282; margin: 14px 0 18px; }
     .close-toast-btn { background: #5B7FA3; border: 2px solid #436282; box-shadow: 0 3px 0 #436282; color: #FFF; padding: 10px 28px; border-radius: 14px; font-size: 14px; font-weight: 800; cursor: pointer; }
   </style>
+</head>
+<body>
+<div class="app-container">
+  <div class="header">
+    <div class="title-badge"><span class="bear-bounce">🧸</span><h1>日常小帳本</h1></div>
+    <div class="owner-toggle">
+      <button type="button" class="owner-btn active" id="ownerPersonal" onclick="selectOwner('個人')">🙋‍♀️ 個人花費</button>
+      <button type="button" class="owner-btn" id="ownerShared" onclick="selectOwner('共同')">💑 共同食材費</button>
+    </div>
+  </div>
+  <div class="amount-box"><span class="amount-tag">NT$</span><input type="number" id="amount" inputmode="numeric" placeholder="0"></div>
+  <div class="section-header"><span class="section-title">🏷️ 選擇消費類別</span><span class="hint-pill" id="autoHint">🔵 藍點為固定金額</span></div>
+  <div class="category-grid" id="categoryGrid"></div>
+  <div class="section-header"><span class="section-title">💳 付款 / 扣款帳戶</span></div>
+  <div class="account-grid" id="accountList"></div>
+  <div class="row-group">
+    <div class="input-box"><span class="input-label">📅 消費日期</span><input type="date" id="date"></div>
+    <div class="input-box"><span class="input-label">📝 備註說明</span><input type="text" id="note" placeholder="寫點小備註..."></div>
+  </div>
+  <button type="button" class="submit-btn" id="submitBtn" onclick="submitData()">✨ 完成 ✨</button>
+</div>
+<div class="toast-modal" id="toastModal">
+  <div class="toast-card">
+    <div style="font-size:46px;margin-bottom:6px;">🎉</div>
+    <h2 style="margin:0 0 6px;font-size:20px;font-weight:900;">記帳成功！</h2>
+    <p id="toastSummary" style="margin:0;color:#6E8094;font-size:13.5px;font-weight:700;"></p>
+    <div id="toastBudget" class="budget-pill" style="display:none;"></div>
+    <button type="button" class="close-toast-btn" onclick="closeToast()">再記一筆 ✏️</button>
+  </div>
+</div>
+<script>
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+  const CONFIG = {
+    me: {
+      url: '貼上你自己的_GAS_EXEC_網址',
+      accounts: ['現金', '國泰信用卡', '台新信用卡'],
+      presets: {
+        '餐費': ['🍱','現金',0], '雜支': ['🛒','現金',0], '練球': ['🥇','現金',0],
+        '打球': ['🏸','現金',0], '交通': ['🚌','現金',0], '電話': ['📱','現金',520],
+        '房租': ['🏠','現金',6800], 'Maldives': ['🏝️','現金',5000], 'BB Macbook': ['💻','現金',0],
+        '美容': ['💆‍♀️','現金',0], '保險': ['🛡️','國泰信用卡',1470], 'pilates': ['🧘‍♀️','台新信用卡',2899],
+        'Spotify': ['🎧','國泰信用卡',302], 'Macbook': ['💻','國泰信用卡',3575]
+      }
+    },
+    bf: {
+      url: '貼上男友的_GAS_EXEC_網址',
+      accounts: ['現金', '中國信託卡', '星展'],
+      presets: {
+        '房租': ['🏠','現金',0], 'Netflix': ['🎬','現金',0], '網線': ['🌐','現金',0],
+        '電話': ['📱','現金',0], '交通': ['🚌','現金',0], '打球': ['🏸','現金',0],
+        '餐費': ['🍱','現金',0], '生活雜支': ['🛒','現金',0], '練球': ['🥇','現金',0],
+        '保險': ['🛡️','現金',0]
+      }
+    }
+  };
+
+  const role = new URLSearchParams(location.search).get('user') === 'bf' ? 'bf' : 'me';
+  const USER_CFG = CONFIG[role];
+  if (role === 'bf') document.getElementById('ownerPersonal').innerText = '🙋‍♂️ 個人花費';
+
+  let currentOwner = '個人', currentCategory = '', currentAccount = '現金';
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const today = new Date();
+    document.getElementById('date').value = (new Date(today - today.getTimezoneOffset() * 60000)).toISOString().slice(0, 10);
+    renderAccounts();
+    renderCategories(Object.keys(USER_CFG.presets));
+    fetch(USER_CFG.url).then(r => r.json()).then(d => { if (d.categories && d.categories.length) renderCategories(d.categories); }).catch(() => {});
+  });
+
+  function renderAccounts() {
+    const list = document.getElementById('accountList');
+    list.innerHTML = USER_CFG.accounts.map((acc, i) =>
+      `<div class="acc-chip ${i===0?'active':''}" data-acc="${acc}" onclick="selectAccount('${acc}')">${acc==='現金'?'💵':'💳'} ${acc}</div>`
+    ).join('');
+  }
+
+  function renderCategories(catList) {
+    const grid = document.getElementById('categoryGrid');
+    grid.innerHTML = '';
+    const sharedItems = [['食材','🥬','現金',0], ['食材儲值','🐷','現金',1200]];
+    sharedItems.forEach((it, idx) => {
+      const btn = document.createElement('div');
+      btn.className = 'cat-btn shared-item';
+      if (idx === 0) btn.id = 'btnDefaultShared';
+      btn.style.display = currentOwner === '共同' ? 'flex' : 'none';
+      btn.innerHTML = `${it[3]>0?'<span class="fixed-dot"></span>':''}<span class="cat-emoji">${it[1]}</span><span class="cat-name">${it[0]}</span>`;
+      btn.onclick = () => pickCat(btn, it[0], it[2], it[3]);
+      grid.appendChild(btn);
+    });
+
+    const pList = catList.filter(c => c !== '食材');
+    pList.push('薪資/收入');
+    pList.forEach((name, idx) => {
+      const info = name === '薪資/收入' ? ['💰','現金',0] : (USER_CFG.presets[name] || ['✨','現金',0]);
+      const btn = document.createElement('div');
+      btn.className = 'cat-btn personal-item' + (idx === 0 && currentOwner === '個人' ? ' active' : '');
+      if (idx === 0) btn.id = 'btnDefaultPersonal';
+      btn.style.display = currentOwner === '個人' ? 'flex' : 'none';
+      btn.innerHTML = `${info[2]>0?'<span class="fixed-dot"></span>':''}<span class="cat-emoji">${info[0]}</span><span class="cat-name">${name}</span>`;
+      btn.onclick = () => pickCat(btn, name, info[1], info[2]);
+      grid.appendChild(btn);
+      if (idx === 0 && currentOwner === '個人') { currentCategory = name; selectAccount(info[1]); }
+    });
+  }
+
+  function selectOwner(val) {
+    currentOwner = val;
+    document.getElementById('ownerPersonal').classList.toggle('active', val === '個人');
+    document.getElementById('ownerShared').classList.toggle('active', val === '共同');
+    document.querySelectorAll('.personal-item').forEach(el => el.style.display = val === '個人' ? 'flex' : 'none');
+    document.querySelectorAll('.shared-item').forEach(el => el.style.display = val === '共同' ? 'flex' : 'none');
+    const target = document.getElementById(val === '共同' ? 'btnDefaultShared' : 'btnDefaultPersonal');
+    if (target) target.click();
+  }
+
+  function selectAccount(val) {
+    currentAccount = val;
+    document.querySelectorAll('.acc-chip').forEach(c => c.classList.toggle('active', c.getAttribute('data-acc') === val));
+  }
+
+  function pickCat(el, cat, acc, amt) {
+    document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    currentCategory = cat;
+    selectAccount(acc);
+    const hintEl = document.getElementById('autoHint');
+    if (amt > 0) { document.getElementById('amount').value = amt; hintEl.innerText = '📌 已帶入 $' + amt; }
+    else { document.getElementById('amount').value = ''; hintEl.innerText = '預設：' + acc; }
+  }
+
+  function submitData() {
+    const amount = document.getElementById('amount').value;
+    if (!amount || Number(amount) <= 0) { alert('請輸入大於 0 的金額喔！💰'); return; }
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = true; btn.innerText = '正在存入雲端月曆... ⏳';
+    const ownerLabel = currentOwner === '共同' ? '共同食材費' : '個人';
+
+    fetch(USER_CFG.url, {
+      method: 'POST',
+      body: JSON.stringify({ owner: currentOwner, date: document.getElementById('date').value, category: currentCategory, amount: amount, account: currentAccount, note: document.getElementById('note').value })
+    })
+    .then(r => r.json())
+    .then(res => {
+      btn.disabled = false; btn.innerText = '✨ 完成 ✨';
+      if (!res.success) throw new Error(res.error || '寫入失敗');
+      document.getElementById('amount').value = ''; document.getElementById('note').value = '';
+      document.getElementById('toastSummary').innerText = `${ownerLabel} ・ ${res.category} $${res.amount} (${currentAccount})`;
+      const bEl = document.getElementById('toastBudget');
+      if (res.budgetMsg) { bEl.innerText = '📊 ' + res.budgetMsg; bEl.style.display = 'block'; } else { bEl.style.display = 'none'; }
+      document.getElementById('toastModal').style.display = 'flex';
+    })
+    .catch(err => {
+      btn.disabled = false; btn.innerText = '✨ 完成 ✨';
+      alert('寫入失敗：' + err.message);
+    });
+  }
+
+  function closeToast() { document.getElementById('toastModal').style.display = 'none'; }
+</script>
+</body>
+</html>
