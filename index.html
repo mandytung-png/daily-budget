@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#7393B3">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="https://zobj.net">
+  <title>日常小帳本</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; padding: 16px; background-color: #7393B3; background-image: radial-gradient(#5F7E9E 1.5px, transparent 1.5px); background-size: 18px 18px; color: #2E3D4D; display: flex; justify-content: center; min-height: 100vh; }
+    .app-container { width: 100%; max-width: 420px; background: #FFF; border: 2px solid #597896; border-radius: 30px; padding: 22px 18px 26px; box-shadow: 0 8px 0 #53718F, 0 18px 36px rgba(28,43,58,0.25); }
+    .header { text-align: center; margin-bottom: 16px; }
+    .title-badge { display: inline-flex; align-items: center; gap: 6px; background: #EDF3F9; border: 2px solid #CFDCE8; padding: 6px 18px; border-radius: 999px; margin-bottom: 12px; }
+    .bear-bounce { display: inline-block; font-size: 20px; animation: floatBear 2.4s ease-in-out infinite; }
+    @keyframes floatBear { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(6deg); } }
+    .header h1 { font-size: 17px; margin: 0; font-weight: 800; }
+    .owner-toggle { display: grid; grid-template-columns: 1fr 1fr; background: #EEF3F8; border: 2px solid #CFDCE8; padding: 4px; border-radius: 16px; gap: 6px; }
+    .owner-btn { border: 2px solid transparent; background: transparent; padding: 8px 0; border-radius: 12px; font-size: 14px; font-weight: 800; color: #6E8094; cursor: pointer; }
+    .owner-btn.active { background: #FFF; border-color: #5B7FA3; color: #5B7FA3; box-shadow: 0 3px 0 #C5D6E6; }
+    .amount-box { background: linear-gradient(180deg, #F5F9FC 0%, #E7F0F8 100%); border: 2px solid #5B7FA3; border-radius: 20px; padding: 12px 16px; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 0 #C5D6E6; }
+    .amount-tag { background: #5B7FA3; color: #FFF; font-size: 13px; font-weight: 800; padding: 4px 10px; border-radius: 10px; }
+    .amount-box input { width: 72%; border: none; background: transparent; font-size: 30px; font-weight: 900; color: #2E3D4D; text-align: right; outline: none; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin: 14px 2px 10px; }
+    .section-title { font-size: 13px; font-weight: 800; }
+    .hint-pill { font-size: 11px; font-weight: 700; color: #5B7FA3; background: #EDF3F9; padding: 2px 8px; border-radius: 999px; }
+    .category-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+    .cat-btn { height: 76px; width: 100%; background: #FAFBFD; border: 2px solid #CFDCE8; border-radius: 18px; box-shadow: 0 3px 0 #DCE6F0; padding: 8px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; cursor: pointer; }
+    .cat-btn:active { transform: translateY(3px); box-shadow: none; }
+    .cat-btn.active { background: #EDF3F9; border-color: #5B7FA3; box-shadow: 0 3px 0 #B6CAE0; }
+    .cat-emoji { font-size: 24px; line-height: 1.15; margin-bottom: 4px; }
+    .cat-name { font-size: 12.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 92%; }
+    .fixed-dot { position: absolute; top: 7px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: #1E3A5F; }
+    .account-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+    .acc-chip { height: 42px; background: #FAFBFD; border: 2px solid #CFDCE8; box-shadow: 0 2px 0 #DCE6F0; border-radius: 13px; font-size: 12px; font-weight: 800; color: #6E8094; display: flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
+    .acc-chip.active { background: #EDF3F9; border-color: #1E3A5F; color: #1E3A5F; box-shadow: 0 2px 0 #B6CAE0; }
+    .row-group { display: grid; grid-template-columns: 1fr 1.15fr; gap: 10px; margin-bottom: 18px; }
+    .input-box { height: 58px; background: #FAFBFD; border: 2px solid #CFDCE8; box-shadow: 0 2px 0 #DCE6F0; border-radius: 16px; padding: 7px 12px; display: flex; flex-direction: column; justify-content: center; }
+    .input-label { font-size: 11px; color: #6E8094; margin-bottom: 2px; font-weight: 800; }
+    input[type="date"], input[type="text"] { width: 100%; border: none; background: transparent; font-size: 13.5px; color: #2E3D4D; font-weight: 700; outline: none; padding: 0; }
+    .submit-btn { width: 100%; height: 52px; border: 2px solid #436282; border-radius: 18px; font-size: 16px; font-weight: 900; color: #FFF; background: linear-gradient(180deg, #83A2C2 0%, #6384A6 100%); box-shadow: 0 5px 0 #436282; cursor: pointer; letter-spacing: 1px; }
+    .submit-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #436282; }
+    .submit-btn:disabled { opacity: 0.65; }
+    .toast-modal { display: none; position: fixed; inset: 0; background: rgba(30,44,58,0.5); backdrop-filter: blur(3px); align-items: center; justify-content: center; padding: 20px; z-index: 99; }
+    .toast-card { background: #FFF; border: 2px solid #CFDCE8; box-shadow: 0 8px 0 #DCE6F0; border-radius: 28px; padding: 26px 22px; width: 100%; max-width: 340px; text-align: center; }
+    .budget-pill { background: #EDF3F9; border: 2px dashed #7393B3; border-radius: 16px; padding: 10px 12px; font-size: 13px; font-weight: 800; color: #436282; margin: 14px 0 18px; }
+    .close-toast-btn { background: #5B7FA3; border: 2px solid #436282; box-shadow: 0 3px 0 #436282; color: #FFF; padding: 10px 28px; border-radius: 14px; font-size: 14px; font-weight: 800; cursor: pointer; }
+  </style>
