@@ -213,7 +213,7 @@
     })
     .catch(err => {
       btn.disabled = false; btn.innerText = '✨ 完成 ✨';
-      alert('寫入失敗：' + err.message + '\n請確認網址為 https://google.com');
+      alert('寫入失敗：' + err.message + '\n請確認網址');
     });
   }
   function closeToast() { document.getElementById('toastModal').style.display = 'none'; }
